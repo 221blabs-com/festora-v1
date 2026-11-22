@@ -97,6 +97,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: 'yearly',
       priority: 0.3,
     },
+    {
+      url: `${baseUrl}/community-guidelines`,
+      lastModified,
+      changeFrequency: 'yearly',
+      priority: 0.3,
+    },
+    {
+      url: `${baseUrl}/delete-account`,
+      lastModified,
+      changeFrequency: 'yearly',
+      priority: 0.2,
+    },
     ...eventEntries,
   ]
 }
