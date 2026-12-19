@@ -105,6 +105,33 @@ export default function PrivacyPage() {
               </p>
             </section>
 
+            <section>
+              <h2 className="text-2xl font-bold mb-6 text-[var(--gold)] font-[family-name:var(--font-marcellus)] uppercase tracking-wide border-b border-[var(--border-subtle)] pb-4 inline-block">4. Google Calendar (Optional)</h2>
+              <div className="space-y-4 text-[var(--fg-muted)] leading-relaxed">
+                <p>
+                  If you connect Google Calendar in Profile, Festora asks Google for permission to create one calendar called
+                  &quot;Festora&quot; in your Google account and to add, change and remove events in that calendar only
+                  (scope <code>calendar.app.created</code>), plus your Google email address to show which account is connected.
+                </p>
+                <p>
+                  Festora uses this only to keep the events you book on Festora in that calendar, with a reminder one hour before.
+                  It cannot see or change anything else in your Google account.
+                </p>
+                <p>
+                  Festora stores the permission Google gives (a refresh token), encrypted, until you disconnect or delete your
+                  Festora account; either one revokes it at Google. Disconnecting keeps the events already added unless you
+                  choose to remove them.
+                </p>
+                <p>
+                  Festora&apos;s use of information received from Google APIs adheres to the{' '}
+                  <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener noreferrer" className="text-[var(--primary)] underline">
+                    Google API Services User Data Policy
+                  </a>
+                  , including the Limited Use requirements.
+                </p>
+              </div>
+            </section>
+
             <section className="pt-8 border-t border-[var(--border-subtle)]">
               <h2 className="text-2xl font-bold mb-6 text-[var(--fg)] font-[family-name:var(--font-marcellus)] uppercase tracking-wide">Contact Us</h2>
               <p className="text-[var(--fg-muted)] mb-4">
@@ -119,7 +146,7 @@ export default function PrivacyPage() {
           </div>
           
            <div className="text-center text-xs text-[var(--fg-muted)] mt-12 uppercase tracking-widest opacity-50">
-            Last updated: March 2026
+            Last updated: December 2026
           </div>
         </motion.div>
       </div>
