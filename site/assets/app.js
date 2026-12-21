@@ -1,10 +1,14 @@
-/* Festora website: small progressive enhancements. The site works without this file. */
+/* Festora website: small progressive enhancements. Every page still reads fine without this file.
+   Live events on /explore come straight from the app's public Firestore events (read-only, no key needed),
+   filtered with the same rule the app uses (Festora.kt isPublic), plus a short list of test events to hide. */
 (function () {
   var doc = document.documentElement;
   doc.classList.add("js");
   var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var hover = window.matchMedia && window.matchMedia("(hover: hover)").matches;
+  var PLAY = "https://play.google.com/store/apps/details?id=com.labs221.festora";
 
-  // Header turns solid once you scroll.
+  // Header turns to glass once you scroll.
   var header = document.querySelector(".header");
   function onScroll() { if (header) header.classList.toggle("scrolled", window.scrollY > 12); }
   onScroll();
@@ -12,42 +16,41 @@
 
   // Mobile menu.
   var burger = document.querySelector(".burger");
+  function closeMenu() { document.body.classList.remove("menu-open"); if (burger) burger.setAttribute("aria-expanded", "false"); }
   if (burger) {
     burger.addEventListener("click", function () {
       var open = document.body.classList.toggle("menu-open");
       burger.setAttribute("aria-expanded", open ? "true" : "false");
     });
-    document.querySelectorAll(".drawer a").forEach(function (a) {
-      a.addEventListener("click", function () { document.body.classList.remove("menu-open"); burger.setAttribute("aria-expanded", "false"); });
-    });
-    document.addEventListener("keydown", function (e) {
-      if (e.key === "Escape") { document.body.classList.remove("menu-open"); burger.setAttribute("aria-expanded", "false"); }
-    });
+    document.querySelectorAll(".drawer a").forEach(function (a) { a.addEventListener("click", closeMenu); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeMenu(); });
   }
 
   // Reveal sections as they come into view.
-  var items = document.querySelectorAll(".reveal");
+  var io = null;
   if ("IntersectionObserver" in window && !reduce) {
-    var io = new IntersectionObserver(function (entries) {
+    io = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); } });
-    }, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
-    items.forEach(function (el) { io.observe(el); });
-  } else {
-    items.forEach(function (el) { el.classList.add("in"); });
+    }, { rootMargin: "0px 0px -8% 0px", threshold: 0.06 });
   }
+  function watch(root) {
+    (root || document).querySelectorAll(".reveal:not(.in)").forEach(function (el) { if (io) io.observe(el); else el.classList.add("in"); });
+  }
+  watch();
 
-  // Hero light bars: random heights and timing, drawn once.
+  // Hero light bars, like stage lights breathing to music.
   var lights = document.querySelector(".lights");
   if (lights) {
-    var n = window.innerWidth < 700 ? 22 : 44;
+    var n = window.innerWidth < 700 ? 26 : 56;
     var frag = document.createDocumentFragment();
     for (var i = 0; i < n; i++) {
       var b = document.createElement("i");
-      var mid = 1 - Math.abs(i / n - 0.62) * 1.3;
-      b.style.setProperty("--h", Math.round(35 + Math.random() * 45 + mid * 25) + "%");
-      b.style.setProperty("--d", (2.6 + Math.random() * 3.4).toFixed(2) + "s");
-      b.style.setProperty("--dl", (-Math.random() * 5).toFixed(2) + "s");
-      b.style.setProperty("--o", (0.22 + Math.max(0, mid) * 0.6).toFixed(2));
+      var t = i / (n - 1);
+      var hill = Math.max(0, 1 - Math.abs(t - 0.72) * 2.1);
+      b.style.setProperty("--h", Math.round(30 + Math.random() * 30 + hill * 45) + "%");
+      b.style.setProperty("--d", (1.8 + Math.random() * 2.6).toFixed(2) + "s");
+      b.style.setProperty("--dl", (-Math.random() * 4).toFixed(2) + "s");
+      b.style.setProperty("--o", (0.25 + hill * 0.75).toFixed(2));
       frag.appendChild(b);
     }
     lights.appendChild(frag);
@@ -57,7 +60,7 @@
   document.querySelectorAll("[data-pause]").forEach(function (btn) {
     var target = document.getElementById(btn.getAttribute("data-pause"));
     if (!target) return;
-    if (reduce) { target.classList.add("paused"); btn.textContent = "▶"; btn.setAttribute("aria-label", "Play the scrolling list"); }
+    if (reduce) { target.classList.add("paused"); btn.textContent = "▶"; }
     btn.addEventListener("click", function () {
       var paused = target.classList.toggle("paused");
       btn.textContent = paused ? "▶" : "II";
@@ -65,28 +68,39 @@
     });
   });
 
-  // Soft glow that follows the pointer on cards.
-  if (!reduce && window.matchMedia("(hover: hover)").matches) {
-    document.querySelectorAll(".card").forEach(function (c) {
-      c.addEventListener("pointermove", function (e) {
-        var r = c.getBoundingClientRect();
-        c.style.setProperty("--mx", (e.clientX - r.left) + "px");
-        c.style.setProperty("--my", (e.clientY - r.top) + "px");
-      });
-    });
-    // Gentle parallax on the hero phones.
-    var phones = document.querySelector(".hero-phones");
-    if (phones) {
+  // Glow that follows the pointer on cards, and depth on the hero phones.
+  if (!reduce && hover) {
+    document.addEventListener("pointermove", function (e) {
+      var c = e.target.closest && e.target.closest(".card");
+      if (!c) return;
+      var r = c.getBoundingClientRect();
+      c.style.setProperty("--mx", (e.clientX - r.left) + "px");
+      c.style.setProperty("--my", (e.clientY - r.top) + "px");
+    }, { passive: true });
+    var layers = document.querySelectorAll("[data-depth]");
+    if (layers.length) {
       window.addEventListener("pointermove", function (e) {
-        var x = (e.clientX / window.innerWidth - 0.5) * 10;
-        var y = (e.clientY / window.innerHeight - 0.5) * 10;
-        phones.style.transform = "translate3d(" + x.toFixed(1) + "px," + y.toFixed(1) + "px,0)";
+        var x = e.clientX / window.innerWidth - 0.5, y = e.clientY / window.innerHeight - 0.5;
+        layers.forEach(function (l) {
+          var d = parseFloat(l.getAttribute("data-depth"));
+          l.style.transform = "translate3d(" + (x * d).toFixed(1) + "px," + (y * d).toFixed(1) + "px,0)";
+        });
       }, { passive: true });
-      phones.style.transition = "transform .6s cubic-bezier(.22,1,.36,1)";
     }
   }
 
-  // Fee calculator (fees page). Same table as the app and server: once per order, on the ticket total.
+  // The ticket turns on its own; tap it to flip it yourself.
+  var flip = document.querySelector(".tflip");
+  if (flip) {
+    var side = 0;
+    flip.addEventListener("click", function () {
+      side = side ? 0 : 1;
+      flip.classList.add("manual");
+      flip.style.transform = side ? "rotateY(180deg) rotateX(6deg)" : "rotateY(0deg) rotateX(6deg)";
+    });
+  }
+
+  // Fee calculator. Same table as the app and server: once per order, on the ticket total.
   var calc = document.getElementById("calc-total");
   if (calc) {
     var out = document.getElementById("calc-out");
@@ -94,7 +108,7 @@
     var fee = function (t) { if (t <= 0) return 0; if (t < 100) return 4; if (t < 500) return 15; if (t <= 1000) return 18; return 26; };
     var update = function () {
       var t = parseFloat(calc.value);
-      if (!isFinite(t) || t < 0) { out.innerHTML = "Enter your order's ticket total."; return; }
+      if (!isFinite(t) || t < 0) { out.textContent = "Enter your order's ticket total."; return; }
       var f = fee(t);
       out.innerHTML = t === 0 ? "Free order: <b>no platform fee</b>." : "Platform fee <b>" + fmt(f) + "</b>. You pay <b>" + fmt(Math.round((t + f) * 100) / 100) + "</b> in all.";
     };
@@ -102,20 +116,177 @@
     update();
   }
 
-  // Event / organizer links opened on the web: try the app on Android, else point to Play.
+  // Event and organizer links opened on the web: open the app on Android, else Google Play.
   var openBtn = document.getElementById("open-app");
   if (openBtn) {
-    var path = location.pathname;
-    var play = "https://play.google.com/store/apps/details?id=com.labs221.festora";
-    if (/Android/i.test(navigator.userAgent)) {
-      openBtn.href = "intent://festora.221blabs.com" + path + "#Intent;scheme=https;package=com.labs221.festora;S.browser_fallback_url=" + encodeURIComponent(play) + ";end";
-    } else {
-      openBtn.href = play;
-    }
+    openBtn.href = /Android/i.test(navigator.userAgent)
+      ? "intent://festora.221blabs.com" + location.pathname + "#Intent;scheme=https;package=com.labs221.festora;S.browser_fallback_url=" + encodeURIComponent(PLAY) + ";end"
+      : PLAY;
   }
 
-  // Hero search: hands the words to Explore.
-  var q = new URLSearchParams(location.search).get("q");
-  var qOut = document.getElementById("q-echo");
-  if (q && qOut) { qOut.textContent = "“" + q.slice(0, 80) + "”"; qOut.parentElement.hidden = false; }
+  // ---------------------------------------------------------------- live events on /explore
+  var list = document.getElementById("events");
+  if (!list) return;
+
+  var KINDS = {
+    all: { label: "Everything" },
+    comedy: { label: "Comedy", kw: /comedy|stand[\s-]?up|open mic|improv|roast/ },
+    music: { label: "Music", kw: /music|concert|gig|\bjam\b|\bdj\b|band|rhythm|singing|karaoke/ },
+    parties: { label: "Parties", kw: /party|rave|night out|bash/ },
+    fests: { label: "Fests", kw: /\bfest\b|festival|carnival|fiesta|utsav/ },
+    hackathons: { label: "Hackathons", cats: ["hackathon"], kw: /hack/ },
+    workshops: { label: "Workshops", cats: ["workshop"], kw: /workshop|bootcamp|masterclass|class\b/ },
+    talks: { label: "Talks & conferences", cats: ["conference"], kw: /summit|conference|talk|keynote|panel/ },
+    meetups: { label: "Meetups", cats: ["social"], kw: /meetup|meet-up|community|club|social/ },
+    sports: { label: "Sports", cats: ["sports"], kw: /sport|cricket|football|run\b|marathon|turf|badminton|track meet/ },
+    competitions: { label: "Competitions", cats: ["competition"], kw: /competition|contest|quiz|battle|tournament/ },
+    entertainment: { label: "Entertainment", cats: ["entertainment"] },
+    online: { label: "Online", online: true }
+  };
+  // Test events still live in production. They stay off the website until they are removed in the app.
+  var HIDE = ["1zoyX9pYKKVLjZxVhIwj", "648mk7DPqP45xDd2gavv", "7ggn1mlF3zVBEQOCcP2y", "H4nVT0Ne0ZEbOkmCtC1y",
+              "FdASNiqPowrg7eDUGUyh", "mICmqdjnrMTagzTMDRdS", "MFxtKtmxY3n5Sbvr6rGa", "9HT4I33FNmsfi6IewPRS"];
+  var TEST_NAMES = ["sujit hbd", "221b conference", "test event"];
+  var BAD_STATUS = ["draft", "pending", "rejected", "cancelled", "suspended", "removed"];
+
+  var params = new URLSearchParams(location.search);
+  var kind = KINDS[params.get("kind")] ? params.get("kind") : "all";
+  var q = (params.get("q") || "").trim().slice(0, 80);
+  var chips = document.getElementById("kinds");
+  var title = document.getElementById("ev-title");
+  var qInput = document.getElementById("ev-q");
+  if (qInput) qInput.value = q;
+
+  function val(f) {
+    if (!f) return null;
+    if ("stringValue" in f) return f.stringValue;
+    if ("booleanValue" in f) return f.booleanValue;
+    if ("integerValue" in f) return Number(f.integerValue);
+    if ("doubleValue" in f) return f.doubleValue;
+    if ("timestampValue" in f) return f.timestampValue;
+    if ("nullValue" in f) return null;
+    if ("arrayValue" in f) return (f.arrayValue.values || []).map(val);
+    if ("mapValue" in f) { var o = {}, m = f.mapValue.fields || {}; for (var k in m) o[k] = val(m[k]); return o; }
+    return null;
+  }
+  function toEvent(d) {
+    var o = {}, f = d.fields || {};
+    for (var k in f) o[k] = val(f[k]);
+    o.id = d.name.split("/").pop();
+    return o;
+  }
+  function isPublic(e) {
+    if (e.isPublished === false || e.published === false) return false;
+    if (e.approvalStatus && e.approvalStatus !== "approved") return false;
+    if (BAD_STATUS.indexOf(String(e.status || "").toLowerCase()) >= 0) return false;
+    if (e.isDemo) return false;
+    var t = String(e.title || "").toLowerCase();
+    if (TEST_NAMES.some(function (x) { return t.indexOf(x) >= 0; })) return false;
+    if (HIDE.indexOf(e.id) >= 0) return false;
+    var end = Date.parse(e.endDate || (e.dateTime && e.dateTime.endDate) || e.startDate || "");
+    return isFinite(end) ? end >= Date.now() - 3 * 3600e3 : true;
+  }
+  function online(e) { return (e.venue && e.venue.type === "online") || e.venueType === "online"; }
+  function cats(e) { return [].concat(e.category || [], e.categories || [], e.tags || []).map(function (c) { return String(c).toLowerCase(); }); }
+  function matches(e, k) {
+    var K = KINDS[k];
+    if (k === "all") return true;
+    if (K.online) return online(e);
+    var c = cats(e);
+    if (K.cats && K.cats.some(function (x) { return c.indexOf(x) >= 0; })) return true;
+    if (K.kw) return K.kw.test([e.title, e.shortDescription, c.join(" ")].join(" ").toLowerCase());
+    return false;
+  }
+  function search(e) {
+    if (!q) return true;
+    var hay = [e.title, e.organizationName, e.venue && e.venue.name, e.venue && e.venue.address, e.organizerCity, cats(e).join(" ")].join(" ").toLowerCase();
+    return q.toLowerCase().split(/\s+/).every(function (w) { return hay.indexOf(w) >= 0; });
+  }
+  function priceOf(e) {
+    var ps = (e.passes || []).map(function (p) { return Number(p && p.price) || 0; });
+    var paid = ps.filter(function (p) { return p > 0; });
+    if (paid.length && paid.length === ps.length) return "From ₹" + Math.min.apply(null, paid).toLocaleString("en-IN");
+    if (paid.length) return "Free · paid passes too";
+    if (!ps.length && e.isPaid && Number(e.price) > 0) return "From ₹" + Number(e.price).toLocaleString("en-IN");
+    return "Free";
+  }
+  var DF = new Intl.DateTimeFormat("en-IN", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+
+  function card(e, i) {
+    var a = el("a", "ev"); a.href = "/events/" + encodeURIComponent(e.id); a.style.animationDelay = (i * 0.06) + "s";
+    var pic = el("div", "pic");
+    var src = e.coverImage || e.bannerImage || e.image;
+    if (src && /^https:\/\//.test(src)) {
+      var img = el("img"); img.src = src; img.alt = ""; img.loading = "lazy"; img.decoding = "async"; img.referrerPolicy = "no-referrer"; pic.appendChild(img);
+    }
+    var price = priceOf(e); pic.appendChild(el("span", "price" + (price === "Free" ? " free" : ""), price));
+    a.appendChild(pic);
+    var info = el("div", "info");
+    info.appendChild(el("b", null, e.title || "Untitled event"));
+    var start = Date.parse(e.startDate || (e.dateTime && e.dateTime.startDate) || "");
+    if (isFinite(start)) info.appendChild(el("span", null, DF.format(start)));
+    info.appendChild(el("span", null, online(e) ? "Online" : ((e.venue && (e.venue.name || e.venue.address)) || e.organizerCity || "")));
+    if (e.category) info.appendChild(el("em", "cat", e.category));
+    a.appendChild(info);
+    return a;
+  }
+
+  function render(all) {
+    var shown = all.filter(function (e) { return matches(e, kind) && search(e); });
+    shown.sort(function (x, y) { return (Date.parse(x.startDate) || 0) - (Date.parse(y.startDate) || 0); });
+    list.textContent = "";
+    if (title) title.textContent = (q ? "“" + q + "” in " : "") + KINDS[kind].label.toLowerCase();
+    if (!shown.length) {
+      var box = el("div", "empty");
+      box.appendChild(el("h3", null, kind === "all" && !q ? "Nothing on the calendar right now" : "Nothing in " + KINDS[kind].label.toLowerCase() + " yet"));
+      box.appendChild(el("p", null, "New events go live in the app as soon as Festora approves them. Get the app to see them first, or host one yourself."));
+      var bb = el("div", "btns");
+      var g = el("a", "btn btn-primary", "Get Festora"); g.href = PLAY; g.rel = "noopener";
+      var h = el("a", "btn btn-ghost", "Host an event"); h.href = "/for-organizers";
+      bb.appendChild(g); bb.appendChild(h); box.appendChild(bb); list.appendChild(box);
+      list.classList.add("is-empty");
+      return;
+    }
+    list.classList.remove("is-empty");
+    shown.forEach(function (e, i) { list.appendChild(card(e, i)); });
+  }
+
+  if (chips) {
+    chips.textContent = "";
+    Object.keys(KINDS).forEach(function (k) {
+      var c = el("a", "chip" + (k === kind ? " on" : ""), KINDS[k].label);
+      c.href = "/explore" + (k === "all" ? "" : "?kind=" + k);
+      if (k === kind) c.setAttribute("aria-current", "true");
+      c.addEventListener("click", function (ev) {
+        ev.preventDefault(); kind = k;
+        chips.querySelectorAll(".chip").forEach(function (x) { x.classList.remove("on"); x.removeAttribute("aria-current"); });
+        c.classList.add("on"); c.setAttribute("aria-current", "true");
+        history.replaceState(null, "", c.href + (q ? (k === "all" ? "?" : "&") + "q=" + encodeURIComponent(q) : ""));
+        if (cache) render(cache);
+      });
+      chips.appendChild(c);
+    });
+  }
+  var cache = null;
+  var form = document.getElementById("ev-search");
+  if (form && qInput) form.addEventListener("submit", function (ev) { ev.preventDefault(); q = qInput.value.trim().slice(0, 80); if (cache) render(cache); });
+
+  for (var s = 0; s < 4; s++) list.appendChild(el("div", "skeleton"));
+  fetch("https://firestore.googleapis.com/v1/projects/festora-221blabsdotcom/databases/(default)/documents:runQuery", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ structuredQuery: { from: [{ collectionId: "events" }], where: { fieldFilter: { field: { fieldPath: "status" }, op: "EQUAL", value: { stringValue: "published" } } }, limit: 300 } })
+  }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function (rows) {
+      cache = rows.filter(function (r) { return r.document; }).map(function (r) { return toEvent(r.document); }).filter(isPublic);
+      render(cache);
+    })
+    .catch(function () {
+      list.textContent = "";
+      var box = el("div", "empty");
+      box.appendChild(el("h3", null, "Couldn’t load events just now"));
+      box.appendChild(el("p", null, "Every event is in the Festora app. Open it to browse what’s on."));
+      var g = el("a", "btn btn-primary", "Open Festora"); g.href = PLAY; box.appendChild(g); list.appendChild(box);
+    });
 })();
