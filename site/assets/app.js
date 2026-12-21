@@ -153,6 +153,39 @@
   var kind = KINDS[params.get("kind")] ? params.get("kind") : "all";
   var q = (params.get("q") || "").trim().slice(0, 80);
   var chips = document.getElementById("kinds");
+  var when = "";
+  // Day filters, in India time: today, this Saturday and Sunday, the next 7 days, and free events.
+  var IST = 330 * 60e3;
+  function istDay(t) { return Math.floor((t + IST) / 864e5); }
+  function inWhen(e) {
+    if (!when) return true;
+    if (when === "free") return priceOf(e) === "Free";
+    var start = Date.parse(e.startDate || (e.dateTime && e.dateTime.startDate) || "");
+    var end = Date.parse(e.endDate || (e.dateTime && e.dateTime.endDate) || "") || start;
+    if (!isFinite(start)) return false;
+    var today = istDay(Date.now()), a = istDay(start), b = istDay(end);
+    var from = today, to = today;
+    if (when === "week") to = today + 6;
+    if (when === "weekend") { var dow = (today + 4) % 7; from = today + ((6 - dow + 7) % 7); to = from + 1; if (dow === 0) { from = today; to = today; } }
+    return a <= to && b >= from;
+  }
+  (function labelDays() {
+    var f = function (t) { return new Intl.DateTimeFormat("en-IN", { day: "numeric", timeZone: "Asia/Kolkata" }).format(t); };
+    var now = Date.now(), dow = new Date(now + IST).getUTCDay();
+    var sat = now + ((6 - dow + 7) % 7) * 864e5, sun = dow === 0 ? now : sat + 864e5;
+    var set = function (id, txt) { var n = document.getElementById(id); if (n) n.textContent = txt; };
+    set("w-today", f(now));
+    set("w-weekend", dow === 0 ? f(now) : f(sat) + "–" + f(sun));
+    set("w-week", f(now) + "–" + f(now + 6 * 864e5));
+  })();
+  var whenNav = document.getElementById("when");
+  if (whenNav) whenNav.querySelectorAll("button").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      when = when === btn.dataset.when ? "" : btn.dataset.when;
+      whenNav.querySelectorAll("button").forEach(function (x) { x.classList.toggle("on", x.dataset.when === when); x.setAttribute("aria-pressed", x.dataset.when === when); });
+      if (cache) render(cache);
+    });
+  });
   var title = document.getElementById("ev-title");
   var qInput = document.getElementById("ev-q");
   if (qInput) qInput.value = q;
@@ -233,13 +266,13 @@
   }
 
   function render(all) {
-    var shown = all.filter(function (e) { return matches(e, kind) && search(e); });
+    var shown = all.filter(function (e) { return matches(e, kind) && search(e) && inWhen(e); });
     shown.sort(function (x, y) { return (Date.parse(x.startDate) || 0) - (Date.parse(y.startDate) || 0); });
     list.textContent = "";
     if (title) title.textContent = (q ? "“" + q + "” in " : "") + KINDS[kind].label.toLowerCase();
     if (!shown.length) {
       var box = el("div", "empty");
-      box.appendChild(el("h3", null, kind === "all" && !q ? "Nothing on the calendar right now" : "Nothing in " + KINDS[kind].label.toLowerCase() + " yet"));
+      box.appendChild(el("h3", null, kind === "all" && !q && !when ? "Nothing on the calendar right now" : when ? "Nothing on then yet" : "Nothing in " + KINDS[kind].label.toLowerCase() + " yet"));
       box.appendChild(el("p", null, "New events go live in the app as soon as Festora approves them. Get the app to see them first, or host one yourself."));
       var bb = el("div", "btns");
       var g = el("a", "btn btn-primary", "Get Festora"); g.href = PLAY; g.rel = "noopener";
