@@ -376,3 +376,15 @@ main { overflow-x: clip; }
 html { overflow-x: hidden; }
 .prose .app-text { font-weight: 650; color: var(--text); padding: 16px 20px; border-radius: 18px; background: rgba(255,255,255,.05); border: 1px solid var(--line-2); }
 .prose section > h3 { font-size: 1.1rem; margin-top: 28px; }
+
+/* Pricing: two big fee numbers side by side, each with a worked example. */
+.pricing { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(28px, 6vw, 80px); margin-top: 34px; }
+.price-col .big { display: block; font: 400 clamp(4rem, 9vw, 7.4rem)/.9 var(--display); letter-spacing: .01em; background: linear-gradient(180deg, #fff, var(--cream) 60%, #d9a98a); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.price-col .line { margin: 14px 0 18px; color: var(--muted); font-size: 15px; }
+.price-col .line strong { color: #fff; font-weight: 700; }
+.ptable { width: 100%; border-collapse: collapse; font-size: 15px; }
+.ptable td { padding: 14px 0; border-top: 1px solid var(--line-2); }
+.ptable td:last-child { text-align: right; font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; }
+.ptable small { color: var(--muted); font-size: 12.5px; margin-left: 4px; }
+.pricing-foot { margin-top: 26px; font-size: 13.5px; }
+@media (max-width: 720px) { .pricing { grid-template-columns: 1fr; gap: 40px; } }
