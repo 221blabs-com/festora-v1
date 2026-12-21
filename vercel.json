@@ -1,0 +1,56 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "",
+  "buildCommand": "",
+  "outputDirectory": "site",
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "rewrites": [
+    { "source": "/events/:id", "destination": "/open" },
+    { "source": "/organizers/:uid", "destination": "/open" }
+  ],
+  "redirects": [
+    { "source": "/pricing", "destination": "/fees", "permanent": false },
+    { "source": "/for-hosts", "destination": "/for-organizers", "permanent": false },
+    { "source": "/partner", "destination": "/for-organizers", "permanent": false },
+    { "source": "/organizer", "destination": "/for-organizers", "permanent": false },
+    { "source": "/organizer/:path*", "destination": "/for-organizers", "permanent": false },
+    { "source": "/organiser/:path*", "destination": "/for-organizers", "permanent": false },
+    { "source": "/organsier/:path*", "destination": "/for-organizers", "permanent": false },
+    { "source": "/checkin", "destination": "/for-organizers", "permanent": false },
+    { "source": "/events", "destination": "/explore", "permanent": false },
+    { "source": "/login", "destination": "/explore", "permanent": false },
+    { "source": "/signup", "destination": "/explore", "permanent": false },
+    { "source": "/onboarding", "destination": "/explore", "permanent": false },
+    { "source": "/dashboard/:path*", "destination": "/explore", "permanent": false },
+    { "source": "/order/:path*", "destination": "/explore", "permanent": false },
+    { "source": "/admin", "destination": "/", "permanent": false },
+    { "source": "/organizer-terms-and-conditions", "destination": "/organizer-terms", "permanent": false },
+    { "source": "/refund-policy", "destination": "/refunds", "permanent": false },
+    { "source": "/privacy-policy", "destination": "/privacy", "permanent": false }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        { "key": "X-Frame-Options", "value": "SAMEORIGIN" },
+        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" }
+      ]
+    },
+    {
+      "source": "/.well-known/assetlinks.json",
+      "headers": [{ "key": "Content-Type", "value": "application/json" }]
+    },
+    {
+      "source": "/fonts/(.*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+    },
+    {
+      "source": "/assets/(.*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400, stale-while-revalidate=604800" }]
+    }
+  ]
+}
