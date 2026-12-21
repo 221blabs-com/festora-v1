@@ -100,12 +100,12 @@
     });
   }
 
-  // Fee calculator. Same table as the app and server: once per order, on the ticket total.
+  // Fee calculator. Same rule as the app and server: once per order, on the ticket total (₹4 under ₹100, else ₹10 + 2.5%).
   var calc = document.getElementById("calc-total");
   if (calc) {
     var out = document.getElementById("calc-out");
     var fmt = function (v) { var d = v % 1 ? 2 : 0; return "₹" + v.toLocaleString("en-IN", { minimumFractionDigits: d, maximumFractionDigits: d }); };
-    var fee = function (t) { if (t <= 0) return 0; if (t < 100) return 4; if (t < 500) return 15; if (t <= 1000) return 18; return 26; };
+    var fee = function (t) { if (t <= 0) return 0; if (t < 100) return 4; return Math.round((10 + 0.025 * t) * 100) / 100; };
     var update = function () {
       var t = parseFloat(calc.value);
       if (!isFinite(t) || t < 0) { out.textContent = "Enter your order's ticket total."; return; }
