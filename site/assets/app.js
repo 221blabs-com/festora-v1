@@ -116,12 +116,21 @@
     update();
   }
 
-  // Event and organizer links opened on the web: open the app on Android, else Google Play.
+  // Event and organizer links opened on the web. On Android this goes straight on: to the app if it is installed,
+  // otherwise to Festora's Google Play page. Elsewhere (iPhone, computer) the page stays and the buttons lead to Google Play.
   var openBtn = document.getElementById("open-app");
   if (openBtn) {
-    openBtn.href = /Android/i.test(navigator.userAgent)
-      ? "intent://festora.221blabs.com" + location.pathname + "#Intent;scheme=https;package=com.labs221.festora;S.browser_fallback_url=" + encodeURIComponent(PLAY) + ";end"
-      : PLAY;
+    var android = /Android/i.test(navigator.userAgent);
+    var inApp = "intent://festora.221blabs.com" + location.pathname + "#Intent;scheme=https;package=com.labs221.festora;S.browser_fallback_url=" + encodeURIComponent(PLAY) + ";end";
+    openBtn.href = android ? inApp : PLAY;
+    // Once per link and tab, so Back from Google Play returns here instead of bouncing the person out again.
+    var key = "opened:" + location.pathname, seen = false;
+    try { seen = !!sessionStorage.getItem(key); sessionStorage.setItem(key, "1"); } catch (e) {}
+    if (android && !seen && /^\/(events|organizers)\/[A-Za-z0-9_-]{1,128}$/.test(location.pathname)) {
+      location.replace(inApp);
+      // Browsers inside other apps may ignore the line above: go to Google Play if we are still on screen.
+      setTimeout(function () { if (document.visibilityState === "visible") location.href = PLAY; }, 1800);
+    }
   }
 
   // ---------------------------------------------------------------- live events on /explore
