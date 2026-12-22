@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sign in | Festora</title>
+<meta name="description" content="Sign in or create a Festora account. It works on the website and in the Festora app.">
+<link rel="canonical" href="https://festora.221blabs.com/login">
+<meta name="theme-color" content="#07040a">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Festora">
+<meta property="og:title" content="Sign in | Festora"><meta property="og:description" content="Sign in or create a Festora account. It works on the website and in the Festora app.">
+<meta property="og:url" content="https://festora.221blabs.com/login"><meta property="og:image" content="https://festora.221blabs.com/assets/icon-512.png">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="/assets/logo-160.png" type="image/png"><link rel="apple-touch-icon" href="/assets/icon-512.png">
+<link rel="preload" href="/fonts/PlusJakartaSans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/BebasNeue.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/style.css?v=74fa44f1">
+<meta name="robots" content="noindex">
+<script src="/assets/app.js?v=839ebff4" defer></script>
+<script src="/assets/account.js?v=5a001b3b" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="header"><div class="wrap">
+  <a href="/" class="brand" aria-label="Festora home"><img src="/assets/logo-160.webp" alt="" width="34" height="34">Festora</a>
+  <nav class="nav" aria-label="Main"><a class="link" href="/explore">Explore</a><a class="link" href="/for-organizers">For organizers</a><a class="link" data-account href="/login">Sign in</a><a class="btn btn-ghost btn-sm" href="https://play.google.com/store/apps/details?id=com.labs221.festora" rel="noopener">Get the app</a>
+    <button class="burger" type="button" aria-label="Menu" aria-expanded="false" aria-controls="drawer"><span></span></button></nav>
+</div></header>
+<div class="drawer" id="drawer"><a href="/explore">Explore</a><a href="/for-organizers">For organizers</a><a href="/fees">Fees</a><a href="/faq">FAQ</a><a href="/contact">Contact</a><a data-account href="/login">Sign in</a><a class="btn btn-primary" href="https://play.google.com/store/apps/details?id=com.labs221.festora" rel="noopener">Get Festora</a></div>
+<main id="main">
+<div class="wrap"><div class="open-card auth">
+  <p class="msg" id="msg" role="status" hidden></p>
+  <section id="v-wait"><p class="muted">Loading&hellip;</p><noscript><p>Turn on JavaScript to sign in.</p></noscript></section>
+  <section id="v-form" hidden>
+    <h1 id="f-title">Sign in</h1><p class="muted" id="f-sub">Use the same account as in the Festora app.</p>
+    <button class="btn google" id="google" type="button"><svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.7 1.2 9.2 3.6l6.9-6.9C35.9 2.4 30.5 0 24 0 14.6 0 6.5 5.4 2.6 13.2l8 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M47 24.6c0-1.6-.2-3.1-.4-4.6H24v9h12.9c-.6 3-2.2 5.5-4.8 7.2l7.7 6C44.4 38 47 31.8 47 24.6z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.5-.8-3-.8-4.6s.3-3.1.8-4.6l-8-6.2C.9 16.5 0 20.1 0 24s.9 7.5 2.6 10.8z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-4.9 2.3-8.2 2.3-6.3 0-11.6-4.2-13.5-9.9l-8 6.2C6.5 42.6 14.6 48 24 48z"/></svg>Continue with Google</button>
+    <p class="or"><span>or</span></p>
+    <form id="form" novalidate>
+      <div class="row" id="row-name" hidden><label id="l-name" for="name">Name</label><input id="name" type="text" autocomplete="name" maxlength="80" aria-describedby="name-err"><p class="err" id="name-err" role="alert"></p></div>
+      <div class="row"><label id="l-email" for="email">Email</label><input id="email" type="email" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" maxlength="254" aria-describedby="email-err"><p class="err" id="email-err" role="alert"></p></div>
+      <div class="row"><label id="l-password" for="password">Password</label><input id="password" type="password" autocomplete="current-password" maxlength="200" aria-describedby="password-err"><p class="err" id="password-err" role="alert"></p></div>
+      <div class="row" id="row-agree" hidden><label class="tick"><input id="agree" type="checkbox" aria-describedby="agree-err"><span>I am 18 or older and I agree to the <a href="/terms" target="_blank" rel="noopener">Terms of Use</a> and <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</span></label><p class="err" id="agree-err" role="alert"></p></div>
+      <button class="btn btn-primary" id="submit" type="submit">Sign in</button>
+    </form>
+    <button class="textlink" id="forgot" type="button">Forgot password?</button>
+    <p class="muted swap"><span id="switch-text">New to Festora?</span> <button class="textlink" id="switch" type="button">Sign up</button></p>
+  </section>
+  <section id="v-link" hidden>
+    <h1 tabindex="-1">Link Google</h1><p class="muted"><b id="link-email"></b> already has a Festora password. Enter it once to use Google from now on.</p>
+    <form id="link-form" novalidate><div class="row"><label id="l-link-password" for="link-password">Password</label><input id="link-password" type="password" autocomplete="current-password" maxlength="200" aria-describedby="link-password-err"><p class="err" id="link-password-err" role="alert"></p></div><button class="btn btn-primary" type="submit">Link and sign in</button></form>
+    <button class="textlink" id="link-cancel" type="button">Cancel</button>
+  </section>
+  <section id="v-verify" hidden>
+    <h1 tabindex="-1">Check your email</h1><p class="muted">Open the link we sent to <b id="verify-email"></b>, then come back here. It can land in spam.</p>
+    <button class="btn btn-primary" id="verified" type="button">I&rsquo;ve verified my email</button>
+    <button class="btn btn-ghost" id="resend" type="button">Send the email again</button>
+    <button class="textlink other-account" type="button">Use a different account</button>
+  </section>
+  <section id="v-terms" hidden>
+    <h1 tabindex="-1">One last thing</h1><p class="muted">Please agree to Festora&rsquo;s terms to finish.</p>
+    <form id="terms-form" novalidate><div class="row"><label class="tick"><input id="terms-agree" type="checkbox" aria-describedby="terms-agree-err"><span>I am 18 or older and I agree to the <a href="/terms" target="_blank" rel="noopener">Terms of Use</a> and <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</span></label><p class="err" id="terms-agree-err" role="alert"></p></div><button class="btn btn-primary" type="submit">Continue</button></form>
+    <button class="textlink other-account" type="button">Use a different account</button>
+  </section>
+</div></div>
+</main>
+<footer class="footer foot3"><div class="wrap">
+  <div class="f-top">
+    <div class="f-brand">
+      <a href="/" class="brand"><img src="/assets/logo-160.webp" alt="" width="30" height="30" loading="lazy">Festora</a>
+      <p>Every great event starts here. Tickets for fests, hackathons, workshops and parties across India.</p>
+      <a class="play-badge" href="https://play.google.com/store/apps/details?id=com.labs221.festora" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#00d7fe" d="M3.6 2.3c-.3.3-.5.8-.5 1.4v16.6c0 .6.2 1.1.5 1.4l9.2-9.7z"/><path fill="#ffce00" d="M16 15.2l-3.2-3.2L16 8.8l3.8 2.2c1.1.6 1.1 1.6 0 2.2z"/><path fill="#ff3a44" d="M16 15.2L12.8 12l-9.2 9.7c.4.4 1 .4 1.7 0z"/><path fill="#00f076" d="M16 8.8L5.3 2.3c-.7-.4-1.3-.4-1.7 0l9.2 9.7z"/></svg><span><small>Get it on</small><b>Google Play</b></span></a>
+    </div>
+    <nav class="f-cols" aria-label="Footer"><div><h4>Festora</h4><ul><li><a href="/explore">Explore</a></li><li><a href="/#how">How it works</a></li><li><a href="/fees">Fees</a></li><li><a href="/faq">FAQ</a></li></ul></div><div><h4>Organizers</h4><ul><li><a href="/for-organizers">Become an organizer</a></li><li><a href="/payouts">Payouts</a></li><li><a href="/organizer-terms">Organizer terms</a></li><li><a href="/community-guidelines">Guidelines</a></li></ul></div><div><h4>Company</h4><ul><li><a href="/contact">Contact</a></li><li><a href="https://careers.221blabs.com">Careers</a></li><li><a href="mailto:festora@221blabs.com">festora@221blabs.com</a></li></ul></div></nav>
+  </div>
+  <div class="f-base">
+    <span>© 2026 221B Labs Private Limited</span>
+    <nav aria-label="Legal"><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/refunds">Refunds</a><a href="/delete-account">Delete account</a></nav>
+  </div>
+</div>
+<div class="f-mark" aria-hidden="true">festora</div>
+</footer>
+</body>
+</html>

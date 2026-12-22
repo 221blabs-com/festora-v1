@@ -1,0 +1,12 @@
+{
+  "name": "festora-website-account",
+  "private": true,
+  "description": "Builds site/assets/account.js (website sign-in) from account.js",
+  "scripts": {
+    "build": "esbuild account.js --bundle --minify --format=iife --target=es2020 --legal-comments=none --outfile=../site/assets/account.js"
+  },
+  "dependencies": {
+    "esbuild": "0.28.2",
+    "firebase": "13.5.1"
+  }
+}

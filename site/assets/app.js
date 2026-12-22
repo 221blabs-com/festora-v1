@@ -1,6 +1,6 @@
 /* Festora website: small progressive enhancements. Every page still reads fine without this file.
    Live events on /explore come straight from the app's public Firestore events (read-only, no key needed),
-   filtered with the same rule the app uses (Festora.kt isPublic), plus a short list of test events to hide. */
+   filtered with the same rule the app uses (Festora.kt isPublic). */
 (function () {
   var doc = document.documentElement;
   doc.classList.add("js");
@@ -13,6 +13,22 @@
   function onScroll() { if (header) header.classList.toggle("scrolled", window.scrollY > 12); }
   onScroll();
   window.addEventListener("scroll", onScroll, { passive: true });
+
+  // Account link: "Sign in", or the person's first name once they have signed in on this browser (set by account.js).
+  try {
+    var me = localStorage.getItem("festora:name");
+    if (me) document.querySelectorAll("a[data-account]").forEach(function (a) { a.textContent = me.slice(0, 20); a.href = "/account"; });
+  } catch (e) {}
+
+  // The owner asked for right-click and the Inspect shortcuts to be off. This only discourages casual looking: a browser's
+  // own menu still opens Inspect. Security never depends on it; the database rules and the server decide everything.
+  doc.addEventListener("contextmenu", function (e) {
+    if (!e.target.closest("a, input, textarea") && !String(window.getSelection())) e.preventDefault();
+  });
+  document.addEventListener("keydown", function (e) {
+    var k = String(e.key).toLowerCase(), c = e.code;
+    if (k === "f12" || (e.ctrlKey && e.shiftKey && /^Key[IJC]$/.test(c)) || (e.metaKey && e.altKey && /^Key[IJCU]$/.test(c)) || (e.ctrlKey && !e.shiftKey && !e.altKey && c === "KeyU")) e.preventDefault();
+  });
 
   // Mobile menu.
   var burger = document.querySelector(".burger");
@@ -118,26 +134,122 @@
 
   // Event and organizer links opened on the web. On Android this goes straight on: to the app if it is installed,
   // otherwise to Festora's Google Play page. Elsewhere (iPhone, computer) the page stays and the buttons lead to Google Play.
-  var openBtn = document.getElementById("open-app");
+  var openBtn = document.getElementById("open-app"), android = false, link = null, play = PLAY;
   if (openBtn) {
     // With "Desktop site" ticked, an Android phone calls itself a Linux computer; its main pointer is still a finger.
-    var android = /Android/i.test(navigator.userAgent) ||
+    android = /Android/i.test(navigator.userAgent) ||
       (/X11; Linux/i.test(navigator.userAgent) && navigator.maxTouchPoints > 0 && window.matchMedia("(pointer: coarse)").matches);
     // A note for Google Play saying which page was shared, so the app opens it right after installing.
     // The app reads it in data/InstallLink.kt; keep the words "shared_link", "event_" and "organizer_" the same there.
-    var link = /^\/(event|organizer)s\/([A-Za-z0-9_-]{1,128})$/.exec(location.pathname);
-    var play = link ? PLAY + "&referrer=" + encodeURIComponent("utm_source=festora&utm_medium=shared_link&utm_content=" + link[1] + "_" + link[2]) : PLAY;
+    link = /^\/(event|organizer)s\/([A-Za-z0-9_-]{1,128})$/.exec(location.pathname);
+    play = link ? PLAY + "&referrer=" + encodeURIComponent("utm_source=festora&utm_medium=shared_link&utm_content=" + link[1] + "_" + link[2]) : PLAY;
     document.querySelectorAll('a[href="' + PLAY + '"]').forEach(function (a) { a.href = play; });
     var inApp = "intent://festora.221blabs.com" + location.pathname + "#Intent;scheme=https;package=com.labs221.festora;S.browser_fallback_url=" + encodeURIComponent(play) + ";end";
     openBtn.href = android ? inApp : play;
     // Once per link and tab, so Back from Google Play returns here instead of bouncing the person out again.
     var key = "opened:" + location.pathname, seen = false;
     try { seen = !!sessionStorage.getItem(key); sessionStorage.setItem(key, "1"); } catch (e) {}
-    if (android && !seen && link) {
+    // Someone browsing this website wants to look at the event first, so only links from outside go straight to the app.
+    var browsing = document.referrer.indexOf(location.origin + "/") === 0;
+    if (android && !seen && !browsing && link) {
       location.replace(inApp);
       // Browsers inside other apps may ignore the line above: go to Google Play if we are still on screen.
       setTimeout(function () { if (document.visibilityState === "visible") location.href = play; }, 1800);
     }
+  }
+
+  // ---------------------------------------------------------------- reading events (public, read-only)
+  var DB = "https://firestore.googleapis.com/v1/projects/festora-221blabsdotcom/databases/(default)/documents";
+  // Only what the pages show. Contact details and the rest of an event are never downloaded here.
+  var FIELDS = ["title", "status", "approvalStatus", "isPublished", "published", "isDemo", "startDate", "endDate", "dateTime", "venue", "venueType", "category", "categories", "tags", "shortDescription", "description", "organizationName", "organizerCity", "coverImage", "bannerImage", "image", "passes", "price", "isPaid"];
+  var TEST_NAMES = ["sujit hbd", "221b conference", "test event"];
+  var BAD_STATUS = ["draft", "pending", "rejected", "cancelled", "suspended", "removed"];
+  function val(f) {
+    if (!f) return null;
+    if ("stringValue" in f) return f.stringValue;
+    if ("booleanValue" in f) return f.booleanValue;
+    if ("integerValue" in f) return Number(f.integerValue);
+    if ("doubleValue" in f) return f.doubleValue;
+    if ("timestampValue" in f) return f.timestampValue;
+    if ("nullValue" in f) return null;
+    if ("arrayValue" in f) return (f.arrayValue.values || []).map(val);
+    if ("mapValue" in f) { var o = {}, m = f.mapValue.fields || {}; for (var k in m) o[k] = val(m[k]); return o; }
+    return null;
+  }
+  function toEvent(d) {
+    var o = {}, f = d.fields || {};
+    for (var k in f) o[k] = val(f[k]);
+    o.id = d.name.split("/").pop();
+    return o;
+  }
+  function isPublic(e) {
+    if (e.isPublished === false || e.published === false) return false;
+    if (e.approvalStatus && e.approvalStatus !== "approved") return false;
+    if (BAD_STATUS.indexOf(String(e.status || "").toLowerCase()) >= 0) return false;
+    if (e.isDemo) return false;
+    var t = String(e.title || "").toLowerCase();
+    if (TEST_NAMES.some(function (x) { return t.indexOf(x) >= 0; })) return false;
+    var end = Date.parse(e.endDate || (e.dateTime && e.dateTime.endDate) || e.startDate || "");
+    return isFinite(end) ? end >= Date.now() - 3 * 3600e3 : true;
+  }
+  function online(e) { return (e.venue && e.venue.type === "online") || e.venueType === "online"; }
+  function cats(e) { return [].concat(e.category || [], e.categories || [], e.tags || []).map(function (c) { return String(c).toLowerCase(); }); }
+  function priceOf(e) {
+    var ps = (e.passes || []).map(function (p) { return Number(p && p.price) || 0; });
+    var paid = ps.filter(function (p) { return p > 0; });
+    if (paid.length && paid.length === ps.length) return "From ₹" + Math.min.apply(null, paid).toLocaleString("en-IN");
+    if (paid.length) return "Free · paid passes too";
+    if (!ps.length && e.isPaid && Number(e.price) > 0) return "From ₹" + Number(e.price).toLocaleString("en-IN");
+    return "Free";
+  }
+  var DF = new Intl.DateTimeFormat("en-IN", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+
+
+  // ---------------------------------------------------------------- one event, on /events/<id>
+  var eventBox = document.getElementById("event");
+  if (eventBox && link && link[1] === "event") {
+    fetch(DB + "/events/" + link[2] + "?" + FIELDS.map(function (f) { return "mask.fieldPaths=" + f; }).join("&"))
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (d) { var e = toEvent(d); if (isPublic(e)) showEvent(e); })
+      .catch(function () {}); // the "Open in the app" card stays
+  }
+  // Descriptions are saved with simple formatting tags. Read them in a separate, inactive document (nothing in it can run
+  // or load) and keep only the words and line breaks.
+  function plain(html) {
+    var d = new DOMParser().parseFromString(String(html || ""), "text/html");
+    d.querySelectorAll("script, style, template").forEach(function (n) { n.remove(); });
+    d.querySelectorAll("li").forEach(function (n) { n.prepend("\u2022 "); });
+    d.querySelectorAll("br").forEach(function (n) { n.replaceWith("\n"); });
+    d.querySelectorAll("p, li, div, h1, h2, h3, h4, ul, ol").forEach(function (n) { n.append("\n"); });
+    return d.body.textContent.replace(/\n{3,}/g, "\n\n").trim();
+  }
+  function showEvent(e) {
+    var price = priceOf(e), start = Date.parse(e.startDate || (e.dateTime && e.dateTime.startDate) || "");
+    var pic = el("div", "pic"), src = e.coverImage || e.bannerImage || e.image;
+    if (src && /^https:\/\//.test(src)) {
+      var img = el("img"); img.src = src; img.alt = "Poster for " + (e.title || "this event"); img.referrerPolicy = "no-referrer"; pic.appendChild(img);
+    }
+    var info = el("div", "about");
+    if (e.category) info.appendChild(el("span", "kicker", e.category));
+    info.appendChild(el("h1", null, e.title || "Untitled event"));
+    if (e.organizationName) info.appendChild(el("p", "muted", "By " + e.organizationName));
+    var facts = el("ul", "facts");
+    if (isFinite(start)) facts.appendChild(el("li", null, DF.format(start)));
+    facts.appendChild(el("li", null, online(e) ? "Online" : [e.venue && e.venue.name, e.venue && e.venue.address].filter(Boolean).join(", ") || e.organizerCity || "Place in the app"));
+    facts.appendChild(el("li", null, price));
+    info.appendChild(facts);
+    var btns = el("div", "btns");
+    var go = el("a", "btn btn-primary", price === "Free" ? "Register in the app" : "Get tickets in the app"); go.href = openBtn.href; go.rel = "noopener";
+    var get = el("a", "btn btn-ghost", "Get Festora"); get.href = play; get.rel = "noopener";
+    btns.appendChild(go); if (android) btns.appendChild(get); info.appendChild(btns);
+    info.appendChild(el("p", "small muted", "Registering and paying happen in the Festora app for Android. Use the same account there."));
+    var text = plain(e.description) || plain(e.shortDescription);
+    if (text) { info.appendChild(el("h2", null, "About")); info.appendChild(el("p", "desc", text.slice(0, 5000))); }
+    eventBox.appendChild(pic); eventBox.appendChild(info);
+    eventBox.hidden = false;
+    document.getElementById("open-wrap").hidden = true;
+    document.title = (e.title || "Event") + " | Festora";
   }
 
   // ---------------------------------------------------------------- live events on /explore
@@ -159,11 +271,6 @@
     entertainment: { label: "Entertainment", cats: ["entertainment"] },
     online: { label: "Online", online: true }
   };
-  // Test events still live in production. They stay off the website until they are removed in the app.
-  var HIDE = ["1zoyX9pYKKVLjZxVhIwj", "648mk7DPqP45xDd2gavv", "7ggn1mlF3zVBEQOCcP2y", "H4nVT0Ne0ZEbOkmCtC1y",
-              "FdASNiqPowrg7eDUGUyh", "mICmqdjnrMTagzTMDRdS", "MFxtKtmxY3n5Sbvr6rGa", "9HT4I33FNmsfi6IewPRS"];
-  var TEST_NAMES = ["sujit hbd", "221b conference", "test event"];
-  var BAD_STATUS = ["draft", "pending", "rejected", "cancelled", "suspended", "removed"];
 
   var params = new URLSearchParams(location.search);
   var kind = KINDS[params.get("kind")] ? params.get("kind") : "all";
@@ -206,37 +313,6 @@
   var qInput = document.getElementById("ev-q");
   if (qInput) qInput.value = q;
 
-  function val(f) {
-    if (!f) return null;
-    if ("stringValue" in f) return f.stringValue;
-    if ("booleanValue" in f) return f.booleanValue;
-    if ("integerValue" in f) return Number(f.integerValue);
-    if ("doubleValue" in f) return f.doubleValue;
-    if ("timestampValue" in f) return f.timestampValue;
-    if ("nullValue" in f) return null;
-    if ("arrayValue" in f) return (f.arrayValue.values || []).map(val);
-    if ("mapValue" in f) { var o = {}, m = f.mapValue.fields || {}; for (var k in m) o[k] = val(m[k]); return o; }
-    return null;
-  }
-  function toEvent(d) {
-    var o = {}, f = d.fields || {};
-    for (var k in f) o[k] = val(f[k]);
-    o.id = d.name.split("/").pop();
-    return o;
-  }
-  function isPublic(e) {
-    if (e.isPublished === false || e.published === false) return false;
-    if (e.approvalStatus && e.approvalStatus !== "approved") return false;
-    if (BAD_STATUS.indexOf(String(e.status || "").toLowerCase()) >= 0) return false;
-    if (e.isDemo) return false;
-    var t = String(e.title || "").toLowerCase();
-    if (TEST_NAMES.some(function (x) { return t.indexOf(x) >= 0; })) return false;
-    if (HIDE.indexOf(e.id) >= 0) return false;
-    var end = Date.parse(e.endDate || (e.dateTime && e.dateTime.endDate) || e.startDate || "");
-    return isFinite(end) ? end >= Date.now() - 3 * 3600e3 : true;
-  }
-  function online(e) { return (e.venue && e.venue.type === "online") || e.venueType === "online"; }
-  function cats(e) { return [].concat(e.category || [], e.categories || [], e.tags || []).map(function (c) { return String(c).toLowerCase(); }); }
   function matches(e, k) {
     var K = KINDS[k];
     if (k === "all") return true;
@@ -251,17 +327,6 @@
     var hay = [e.title, e.organizationName, e.venue && e.venue.name, e.venue && e.venue.address, e.organizerCity, cats(e).join(" ")].join(" ").toLowerCase();
     return q.toLowerCase().split(/\s+/).every(function (w) { return hay.indexOf(w) >= 0; });
   }
-  function priceOf(e) {
-    var ps = (e.passes || []).map(function (p) { return Number(p && p.price) || 0; });
-    var paid = ps.filter(function (p) { return p > 0; });
-    if (paid.length && paid.length === ps.length) return "From ₹" + Math.min.apply(null, paid).toLocaleString("en-IN");
-    if (paid.length) return "Free · paid passes too";
-    if (!ps.length && e.isPaid && Number(e.price) > 0) return "From ₹" + Number(e.price).toLocaleString("en-IN");
-    return "Free";
-  }
-  var DF = new Intl.DateTimeFormat("en-IN", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
-  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
-
   function card(e, i) {
     var a = el("a", "ev"); a.href = "/events/" + encodeURIComponent(e.id); a.style.animationDelay = (i * 0.06) + "s";
     var pic = el("div", "pic");
@@ -322,10 +387,10 @@
   if (form && qInput) form.addEventListener("submit", function (ev) { ev.preventDefault(); q = qInput.value.trim().slice(0, 80); if (cache) render(cache); });
 
   for (var s = 0; s < 4; s++) list.appendChild(el("div", "skeleton"));
-  fetch("https://firestore.googleapis.com/v1/projects/festora-221blabsdotcom/databases/(default)/documents:runQuery", {
+  fetch(DB + ":runQuery", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ structuredQuery: { from: [{ collectionId: "events" }], where: { fieldFilter: { field: { fieldPath: "status" }, op: "EQUAL", value: { stringValue: "published" } } }, limit: 300 } })
+    body: JSON.stringify({ structuredQuery: { select: { fields: FIELDS.map(function (f) { return { fieldPath: f }; }) }, from: [{ collectionId: "events" }], where: { fieldFilter: { field: { fieldPath: "status" }, op: "EQUAL", value: { stringValue: "published" } } }, limit: 300 } })
   }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then(function (rows) {
       cache = rows.filter(function (r) { return r.document; }).map(function (r) { return toEvent(r.document); }).filter(isPublic);

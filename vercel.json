@@ -7,50 +7,161 @@
   "cleanUrls": true,
   "trailingSlash": false,
   "rewrites": [
-    { "source": "/events/:id", "destination": "/open" },
-    { "source": "/organizers/:uid", "destination": "/open" }
+    {
+      "source": "/events/:id",
+      "destination": "/open"
+    },
+    {
+      "source": "/organizers/:uid",
+      "destination": "/open"
+    },
+    {
+      "source": "/signup",
+      "destination": "/login"
+    }
   ],
   "redirects": [
-    { "source": "/pricing", "destination": "/fees", "permanent": false },
-    { "source": "/for-hosts", "destination": "/for-organizers", "permanent": false },
-    { "source": "/partner", "destination": "/for-organizers", "permanent": false },
-    { "source": "/organizer", "destination": "/for-organizers", "permanent": false },
-    { "source": "/organizer/:path*", "destination": "/for-organizers", "permanent": false },
-    { "source": "/organiser/:path*", "destination": "/for-organizers", "permanent": false },
-    { "source": "/organsier/:path*", "destination": "/for-organizers", "permanent": false },
-    { "source": "/checkin", "destination": "/for-organizers", "permanent": false },
-    { "source": "/events", "destination": "/explore", "permanent": false },
-    { "source": "/login", "destination": "/explore", "permanent": false },
-    { "source": "/signup", "destination": "/explore", "permanent": false },
-    { "source": "/onboarding", "destination": "/explore", "permanent": false },
-    { "source": "/dashboard/:path*", "destination": "/explore", "permanent": false },
-    { "source": "/order/:path*", "destination": "/explore", "permanent": false },
-    { "source": "/admin", "destination": "/", "permanent": false },
-    { "source": "/organizer-terms-and-conditions", "destination": "/organizer-terms", "permanent": false },
-    { "source": "/refund-policy", "destination": "/refunds", "permanent": false },
-    { "source": "/privacy-policy", "destination": "/privacy", "permanent": false }
+    {
+      "source": "/pricing",
+      "destination": "/fees",
+      "permanent": false
+    },
+    {
+      "source": "/for-hosts",
+      "destination": "/for-organizers",
+      "permanent": false
+    },
+    {
+      "source": "/partner",
+      "destination": "/for-organizers",
+      "permanent": false
+    },
+    {
+      "source": "/organizer",
+      "destination": "/for-organizers",
+      "permanent": false
+    },
+    {
+      "source": "/organizer/:path*",
+      "destination": "/for-organizers",
+      "permanent": false
+    },
+    {
+      "source": "/organiser/:path*",
+      "destination": "/for-organizers",
+      "permanent": false
+    },
+    {
+      "source": "/organsier/:path*",
+      "destination": "/for-organizers",
+      "permanent": false
+    },
+    {
+      "source": "/checkin",
+      "destination": "/for-organizers",
+      "permanent": false
+    },
+    {
+      "source": "/events",
+      "destination": "/explore",
+      "permanent": false
+    },
+    {
+      "source": "/onboarding",
+      "destination": "/explore",
+      "permanent": false
+    },
+    {
+      "source": "/dashboard/:path*",
+      "destination": "/explore",
+      "permanent": false
+    },
+    {
+      "source": "/order/:path*",
+      "destination": "/explore",
+      "permanent": false
+    },
+    {
+      "source": "/admin",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/organizer-terms-and-conditions",
+      "destination": "/organizer-terms",
+      "permanent": false
+    },
+    {
+      "source": "/refund-policy",
+      "destination": "/refunds",
+      "permanent": false
+    },
+    {
+      "source": "/privacy-policy",
+      "destination": "/privacy",
+      "permanent": false
+    }
   ],
   "headers": [
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
-        { "key": "X-Frame-Options", "value": "SAMEORIGIN" },
-        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" }
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'none'; script-src 'self' https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; font-src 'self'; manifest-src 'self'; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; frame-src https://festora-221blabsdotcom.firebaseapp.com; form-action 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; upgrade-insecure-requests"
+        },
+        {
+          "key": "Cross-Origin-Opener-Policy",
+          "value": "same-origin-allow-popups"
+        },
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=63072000; includeSubDomains"
+        }
       ]
     },
     {
       "source": "/.well-known/assetlinks.json",
-      "headers": [{ "key": "Content-Type", "value": "application/json" }]
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/json"
+        }
+      ]
     },
     {
       "source": "/fonts/(.*)",
-      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
     },
     {
       "source": "/assets/(.*)",
-      "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400, stale-while-revalidate=604800" }]
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, stale-while-revalidate=604800"
+        }
+      ]
     }
   ]
 }

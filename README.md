@@ -1,9 +1,11 @@
 # Festora website
 
-The marketing site for Festora at https://festora.221blabs.com. Plain HTML, CSS and a little JavaScript. No framework and no build step.
+The marketing site for Festora at https://festora.221blabs.com. Plain HTML, CSS and a little JavaScript. No framework. Only the sign-in code has a build step (see `account/`).
 
 - `site/`: everything that is served. Pages are `site/*.html` and are served without `.html` (clean URLs).
-- `site/assets/style.css` and `site/assets/app.js`: the only stylesheet and script.
+- `site/assets/style.css` and `site/assets/app.js`: the stylesheet and the main script.
+- `account/account.js`: source of the website sign-in (`/login`, `/signup`, `/account`), using the same Firebase accounts as the app. Run `npm ci --ignore-scripts && npm run build` in `account/` to rebuild `site/assets/account.js`. Registering, paying and creating events stay in the app.
+- Security headers (which scripts may run, who may frame the site) are in `vercel.json`. A new outside service must be added to `Content-Security-Policy` there or the browser blocks it.
 - `site/.well-known/assetlinks.json`: Android app links for `com.labs221.festora`. **Do not remove it.** The app opens `festora.221blabs.com/events/{id}` and `/organizers/{uid}` links directly. On the web those paths show `site/open.html`, which sends people to the app or Google Play.
 - `vercel.json`: clean URLs, those rewrites, redirects from the old site's routes, and headers.
 
