@@ -596,3 +596,20 @@ main:has(.h-end) + .footer .f-brand .play-badge { display: none; }
 .h-title .ln:nth-child(2) { color: #7A1C33; text-align: center; }
 .h-title .ln:nth-child(3) { color: var(--cream); }
 @media (max-width: 900px) { .h-title { font-size: 17vw; } }
+
+/* Phones */
+@media (max-width: 680px) {
+  h1 + .sub { margin-top: 16px; }
+  .foot3 ul { gap: 0; }
+  .foot3 ul a, .foot3 .f-base a { display: inline-block; padding: 8px 0; }
+  .foot3 .f-base nav { gap: 4px 20px; }
+  .table { font-size: 14.5px; }
+  .table th, .table td { padding: 12px 6px; }
+  .table th:first-child, .table td:first-child { padding-left: 0; }
+  .table th:last-child, .table td:last-child { padding-right: 0; }
+  .table th { font-size: 11.5px; letter-spacing: .04em; }
+  .h-textlink { padding: 8px 0; display: inline-block; }
+  .h-get .qrbox, .h-get .qr-words { display: none; } /* nobody can scan the phone they are holding */
+}
+/* The email address needs the whole row, or it breaks in the middle */
+@media (max-width: 520px) { .foot3 .f-cols > div:last-child { grid-column: 1 / -1; } }

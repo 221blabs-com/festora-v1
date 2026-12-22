@@ -120,7 +120,9 @@
   // otherwise to Festora's Google Play page. Elsewhere (iPhone, computer) the page stays and the buttons lead to Google Play.
   var openBtn = document.getElementById("open-app");
   if (openBtn) {
-    var android = /Android/i.test(navigator.userAgent);
+    // With "Desktop site" ticked, an Android phone calls itself a Linux computer; its main pointer is still a finger.
+    var android = /Android/i.test(navigator.userAgent) ||
+      (/X11; Linux/i.test(navigator.userAgent) && navigator.maxTouchPoints > 0 && window.matchMedia("(pointer: coarse)").matches);
     var inApp = "intent://festora.221blabs.com" + location.pathname + "#Intent;scheme=https;package=com.labs221.festora;S.browser_fallback_url=" + encodeURIComponent(PLAY) + ";end";
     openBtn.href = android ? inApp : PLAY;
     // Once per link and tab, so Back from Google Play returns here instead of bouncing the person out again.
