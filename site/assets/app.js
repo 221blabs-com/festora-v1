@@ -123,15 +123,20 @@
     // With "Desktop site" ticked, an Android phone calls itself a Linux computer; its main pointer is still a finger.
     var android = /Android/i.test(navigator.userAgent) ||
       (/X11; Linux/i.test(navigator.userAgent) && navigator.maxTouchPoints > 0 && window.matchMedia("(pointer: coarse)").matches);
-    var inApp = "intent://festora.221blabs.com" + location.pathname + "#Intent;scheme=https;package=com.labs221.festora;S.browser_fallback_url=" + encodeURIComponent(PLAY) + ";end";
-    openBtn.href = android ? inApp : PLAY;
+    // A note for Google Play saying which page was shared, so the app opens it right after installing.
+    // The app reads it in data/InstallLink.kt; keep the words "shared_link", "event_" and "organizer_" the same there.
+    var link = /^\/(event|organizer)s\/([A-Za-z0-9_-]{1,128})$/.exec(location.pathname);
+    var play = link ? PLAY + "&referrer=" + encodeURIComponent("utm_source=festora&utm_medium=shared_link&utm_content=" + link[1] + "_" + link[2]) : PLAY;
+    document.querySelectorAll('a[href="' + PLAY + '"]').forEach(function (a) { a.href = play; });
+    var inApp = "intent://festora.221blabs.com" + location.pathname + "#Intent;scheme=https;package=com.labs221.festora;S.browser_fallback_url=" + encodeURIComponent(play) + ";end";
+    openBtn.href = android ? inApp : play;
     // Once per link and tab, so Back from Google Play returns here instead of bouncing the person out again.
     var key = "opened:" + location.pathname, seen = false;
     try { seen = !!sessionStorage.getItem(key); sessionStorage.setItem(key, "1"); } catch (e) {}
-    if (android && !seen && /^\/(events|organizers)\/[A-Za-z0-9_-]{1,128}$/.test(location.pathname)) {
+    if (android && !seen && link) {
       location.replace(inApp);
       // Browsers inside other apps may ignore the line above: go to Google Play if we are still on screen.
-      setTimeout(function () { if (document.visibilityState === "visible") location.href = PLAY; }, 1800);
+      setTimeout(function () { if (document.visibilityState === "visible") location.href = play; }, 1800);
     }
   }
 
